@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FoundU.ai — 让真正优秀的人才被发现。被识别。被匹配。</title>
+<style>
+/* ============ 基础 ============ */
+:root{
+  --yellow:#F5C400;
+  --yellow-soft:rgba(245,196,0,.14);
+  --black:#0A0A0B;
+  --panel:#141416;
+  --panel-2:#1B1B1E;
+  --line:rgba(255,255,255,.09);
+  --text:#F2F2F0;
+  --dim:#9C9CA1;
+  --dim-2:#6E6E74;
+  --radius:14px;
+  --serif:"Songti SC","STSong","Noto Serif SC",serif;
+  --mono:"JetBrains Mono","SF Mono",Menlo,monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  background:var(--black);
+  color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;}
+input,select,textarea{font-family:inherit;}
+::selection{background:var(--yellow);color:#000;}
+.todo-badge{
+  display:inline-flex;align-items:center;gap:4px;
+  font-size:10px;letter-spacing:.06em;
+  background:rgba(245,196,0,.15);color:var(--yellow);
+  border:1px dashed rgba(245,196,0,.5);
+  padding:2px 8px;border-radius:99px;
+  font-family:var(--mono);
+}
+.serif-i{font-family:var(--serif);font-style:italic;}
+
+/* ============ 图标（内联 SVG，feather 线性风格） ============ */
+.ic svg{width:52%;height:52%;}
+.callbtn .btn svg{width:27px;height:27px;}
+.endbtn svg{width:27px;height:27px;}
+.step .n svg{width:15px;height:15px;}
+.notif .icon svg,#callEndedToast .icon svg{width:19px;height:19px;}
+#callEndedToast .icon{color:#000;}
+.trash-empty .big svg{width:42px;height:42px;color:var(--dim-2);}
+#lock .swipe .chev svg{width:13px;height:13px;}
+
+/* ============ 开机动画 ============ */
+#boot{
+  position:fixed;inset:0;z-index:500;background:#000;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+  transition:opacity .6s ease;
+}
+#boot .logo{font-size:44px;font-weight:800;letter-spacing:-.02em;}
+#boot .logo em{font-style:normal;color:var(--yellow);}
+#boot .bar{width:180px;height:3px;background:rgba(255,255,255,.12);border-radius:99px;overflow:hidden;}
+#boot .bar i{display:block;height:100%;width:0;background:var(--yellow);animation:bootbar 1.4s ease forwards;}
+@keyframes bootbar{to{width:100%;}}
+#boot.hide{opacity:0;pointer-events:none;}
+
+/* ============ 层级通用 ============ */
+.layer{position:fixed;inset:0;z-index:100;}
+.layer.hidden{display:none!important;}
+
+/* ============ 锁屏 ============ */
+#lock{
+  background:
+    radial-gradient(1200px 700px at 20% -10%, rgba(245,196,0,.16), transparent 60%),
+    radial-gradient(900px 600px at 90% 110%, rgba(245,196,0,.08), transparent 55%),
+    linear-gradient(180deg,#131313 0%, #0A0A0B 100%);
+  display:flex;flex-direction:column;align-items:center;
+  padding-top:9vh;color:#fff;
+  transition:transform .55s cubic-bezier(.5,0,.2,1),opacity .5s ease;
+}
+#lock.up{transform:translateY(-110%);opacity:0;}
+#lock .lockdate{font-size:15px;color:rgba(255,255,255,.75);letter-spacing:.1em;}
+#lock .clock{
+  font-size:min(19vw,148px);font-weight:250;line-height:1.05;
+  letter-spacing:-.03em;font-variant-numeric:tabular-nums;
+  text-shadow:0 8px 40px rgba(0,0,0,.5);
+}
+#lock .widgets{display:flex;gap:12px;margin-top:26px;flex-wrap:wrap;justify-content:center;}
+.widget{
+  backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);
+  border-radius:18px;padding:14px 20px;min-width:120px;text-align:center;
+}
+.widget .num{font-size:26px;font-weight:700;color:var(--yellow);font-variant-numeric:tabular-nums;}
+.widget .lbl{font-size:11px;color:rgba(255,255,255,.65);margin-top:4px;letter-spacing:.04em;}
+#lock .notifs{margin-top:auto;width:min(420px,88vw);display:flex;flex-direction:column;gap:10px;padding-bottom:14px;}
+.notif{
+  backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);
+  border-radius:16px;padding:12px 14px;display:flex;gap:12px;align-items:flex-start;
+  animation:notifIn .5s ease backwards;
+}
+.notif:nth-child(2){animation-delay:.25s;}
+.notif:nth-child(3){animation-delay:.45s;}
+@keyframes notifIn{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:none;}}
+.notif .icon{
+  width:36px;height:36px;border-radius:9px;flex:none;
+  background:var(--yellow);color:#000;
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;
+}
+.notif .t{font-size:13px;font-weight:600;}
+.notif .b{font-size:12px;color:rgba(255,255,255,.7);margin-top:2px;line-height:1.5;}
+.notif .time{margin-left:auto;font-size:10px;color:rgba(255,255,255,.5);flex:none;}
+#lock .swipe{
+  padding-bottom:5vh;display:flex;flex-direction:column;align-items:center;gap:10px;
+  color:rgba(255,255,255,.75);font-size:14px;letter-spacing:.08em;
+}
+#lock .swipe .chev{width:26px;height:26px;border-radius:50%;border:1.5px solid rgba(255,255,255,.5);
+  display:flex;align-items:center;justify-content:center;animation:floatUp 1.8s ease-in-out infinite;}
+@keyframes floatUp{0%,100%{transform:translateY(0);opacity:.9;}50%{transform:translateY(-7px);opacity:.5;}}
+
+/* ============ 来电 ============ */
+#call{
+  background:linear-gradient(180deg,#101010 0%,#0A0A0B 100%);
+  display:flex;flex-direction:column;align-items:center;
+  transition:transform .55s cubic-bezier(.5,0,.2,1),opacity .5s ease;
+}
+#call.up{transform:translateY(-110%);opacity:0;}
+#call .callstatus{margin-top:8vh;font-size:13px;color:var(--dim);letter-spacing:.12em;}
+#call .bgphoto{
+  position:absolute;inset:0;z-index:0;
+  background:url('assets/meiji.jpeg') center 18%/cover no-repeat;
+  filter:brightness(.85) saturate(.95);
+  opacity:0;transition:opacity 1s ease;
+}
+#call.answered .bgphoto{opacity:1;}
+#call .bgshade{
+  position:absolute;inset:0;z-index:1;
+  background:linear-gradient(180deg,
+    rgba(10,10,11,.62) 0%,
+    rgba(10,10,11,.15) 38%,
+    rgba(10,10,11,.30) 66%,
+    rgba(10,10,11,.88) 100%);
+  opacity:0;transition:opacity 1s ease;pointer-events:none;
+}
+#call.answered .bgshade{opacity:1;}
+#call>*{position:relative;z-index:2;}
+#call>.bgphoto{position:absolute;z-index:0;pointer-events:none;}
+#call>.bgshade{position:absolute;z-index:1;pointer-events:none;}
+#call .caller{margin-top:26px;display:flex;flex-direction:column;align-items:center;}
+.avatar-wrap{position:relative;width:150px;height:150px;}
+.avatar{
+  width:150px;height:150px;border-radius:50%;
+  background:linear-gradient(135deg,#2A2A2E,#19191C);
+  border:2px solid rgba(245,196,0,.6);
+  display:flex;align-items:center;justify-content:center;
+  font-size:52px;font-weight:700;color:var(--yellow);
+  overflow:hidden;position:relative;z-index:2;
+}
+.avatar img{width:100%;height:100%;object-fit:cover;object-position:50% 30%;}
+.ring{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(245,196,0,.5);
+  animation:pulse 2.2s ease-out infinite;z-index:1;}
+.ring.r2{animation-delay:1.1s;}
+@keyframes pulse{from{transform:scale(1);opacity:.8;}to{transform:scale(1.75);opacity:0;}}
+#call .name{font-size:30px;font-weight:700;margin-top:22px;text-shadow:0 2px 12px rgba(0,0,0,.6);}
+#call .role{font-size:13px;color:var(--dim);margin-top:6px;letter-spacing:.05em;text-shadow:0 1px 8px rgba(0,0,0,.6);}
+#call .tag{margin-top:10px;font-family:var(--mono);font-size:11px;color:var(--yellow);letter-spacing:.06em;}
+/* 接听前 */
+#callPre{display:contents;}
+#callPre .actions{margin-top:auto;margin-bottom:12vh;display:flex;gap:72px;}
+.callbtn{display:flex;flex-direction:column;align-items:center;gap:10px;font-size:12px;color:#fff;}
+.callbtn .btn{
+  width:70px;height:70px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:26px;
+  transition:transform .15s ease;
+}
+.callbtn:active .btn{transform:scale(.92);}
+.callbtn.decline .btn{background:#E5484D;}
+.callbtn.accept .btn{background:#30D158;}
+/* 接听后 */
+#callLive{display:none;flex-direction:column;align-items:center;flex:1;width:100%;}
+#call.answered #callPre{display:none;}
+#call.answered #callLive{display:flex;}
+#call .timer{margin-top:18px;font-family:var(--mono);font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums;}
+#call .rec{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--dim-2);margin-top:8px;font-family:var(--mono);}
+#call .rec i{width:7px;height:7px;border-radius:50%;background:#E5484D;animation:blink 1.2s ease infinite;}
+@keyframes blink{50%{opacity:.15;}}
+#call .caps{
+  margin:auto 0;width:min(560px,86vw);display:flex;flex-direction:column;gap:14px;padding:30px 0;
+}
+#call.answered .avatar-wrap{display:none;}
+#call.answered .caller{margin-top:4vh;}
+.cap{
+  background:rgba(12,12,14,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,.14);
+  border-radius:16px 16px 16px 4px;padding:14px 18px;
+  font-size:15px;line-height:1.7;color:rgba(255,255,255,.92);
+  opacity:0;transform:translateY(14px);transition:opacity .4s ease,transform .4s ease;
+}
+.cap.show{opacity:1;transform:none;}
+.cap b{color:var(--yellow);font-weight:600;}
+#call .endwrap{margin-bottom:9vh;}
+.endbtn{
+  width:70px;height:70px;border-radius:50%;background:#E5484D;font-size:26px;
+  display:flex;align-items:center;justify-content:center;
+}
+/* 挂断通知 */
+#callEndedToast{
+  position:fixed;top:18px;left:50%;transform:translateX(-50%) translateY(-120px);
+  z-index:400;width:min(420px,90vw);
+  background:rgba(28,28,30,.92);backdrop-filter:blur(24px);
+  border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:14px 16px;
+  transition:transform .45s cubic-bezier(.3,1.2,.4,1);
+  display:flex;gap:12px;cursor:pointer;
+}
+#callEndedToast.show{transform:translateX(-50%) translateY(0);}
+#callEndedToast .icon{width:38px;height:38px;border-radius:10px;background:var(--yellow);color:#000;
+  display:flex;align-items:center;justify-content:center;font-weight:800;flex:none;}
+#callEndedToast .t{font-size:13px;font-weight:700;}
+#callEndedToast .b{font-size:12px;color:var(--dim);margin-top:2px;line-height:1.5;}
+#callEndedToast .go{margin-top:8px;display:inline-block;font-size:12px;color:var(--yellow);font-weight:600;}
+
+/* ============ 桌面 ============ */
+#desktop{
+  z-index:50;
+  background:
+    radial-gradient(1100px 700px at 75% 10%, rgba(245,196,0,.13), transparent 55%),
+    radial-gradient(900px 700px at 10% 90%, rgba(245,196,0,.06), transparent 55%),
+    linear-gradient(165deg,#131315 0%, #0A0A0B 60%, #0E0D0B 100%);
+  display:flex;flex-direction:column;
+}
+/* 菜单栏 */
+#menubar{
+  height:30px;flex:none;display:flex;align-items:center;gap:18px;padding:0 14px;
+  background:rgba(10,10,11,.65);backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--line);font-size:12px;color:var(--dim);position:relative;z-index:200;
+}
+#menubar .logo{font-weight:800;color:#fff;letter-spacing:-.01em;}
+#menubar .logo em{font-style:normal;color:var(--yellow);}
+#menubar .mbtn{font-size:12px;color:var(--dim);padding:4px 8px;border-radius:6px;transition:.15s;}
+#menubar .mbtn:hover{background:rgba(255,255,255,.08);color:#fff;}
+#menubar .spacer{flex:1;}
+#menubar .mb-cta{
+  background:var(--yellow);color:#000;font-weight:700;font-size:12px;
+  padding:4px 12px;border-radius:99px;
+}
+#menubar .mb-cta:hover{filter:brightness(1.05);}
+#menubar #mbClock{font-variant-numeric:tabular-nums;font-size:12px;}
+/* 桌面图标区 */
+#icons{
+  flex:1;display:grid;grid-template-columns:repeat(auto-fill,88px);
+  grid-auto-rows:96px;gap:8px;align-content:start;
+  padding:20px 14px;overflow:auto;
+}
+.dicon{
+  display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer;
+  padding:6px 2px;border-radius:10px;transition:.15s;user-select:none;
+}
+.dicon:hover{background:rgba(255,255,255,.07);}
+.dicon:active{transform:scale(.95);}
+.dicon .ic{
+  width:52px;height:52px;border-radius:13px;
+  background:linear-gradient(160deg,#232326,#151517);
+  border:1px solid rgba(255,255,255,.12);
+  display:flex;align-items:center;justify-content:center;
+  font-size:23px;box-shadow:0 4px 14px rgba(0,0,0,.4);
+}
+.dicon .ic.y{background:linear-gradient(160deg,#FFE34D,#E0AF00);color:#111;border-color:rgba(255,255,255,.2);}
+.dicon .lb{font-size:11px;color:rgba(255,255,255,.85);text-align:center;line-height:1.25;
+  text-shadow:0 1px 4px rgba(0,0,0,.8);}
+/* Dock */
+#dock{
+  flex:none;margin:0 auto 12px;display:flex;gap:8px;align-items:flex-end;
+  background:rgba(255,255,255,.07);backdrop-filter:blur(24px);
+  border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:9px 12px;
+  width:max-content;max-width:96vw;overflow-x:auto;position:relative;z-index:200;
+}
+.dock-item{position:relative;display:flex;flex-direction:column;align-items:center;cursor:pointer;transition:transform .15s;}
+.dock-item:hover{transform:translateY(-6px) scale(1.06);}
+.dock-item .ic{
+  width:44px;height:44px;border-radius:11px;font-size:20px;
+  background:linear-gradient(160deg,#232326,#151517);
+  border:1px solid rgba(255,255,255,.12);
+  display:flex;align-items:center;justify-content:center;
+}
+.dock-item .ic.y{background:linear-gradient(160deg,#FFE34D,#E0AF00);color:#111;}
+.dock-item .dot{width:4px;height:4px;border-radius:50%;background:var(--yellow);margin-top:4px;opacity:0;}
+.dock-item.open .dot{opacity:1;}
+.dock-item .tip{
+  position:absolute;bottom:56px;left:50%;transform:translateX(-50%);
+  background:rgba(28,28,30,.95);border:1px solid var(--line);border-radius:7px;
+  font-size:11px;color:#fff;padding:4px 9px;white-space:nowrap;opacity:0;pointer-events:none;transition:.15s;
+}
+.dock-item:hover .tip{opacity:1;}
+
+/* ============ 窗口 ============ */
+.win{
+  position:absolute;width:min(720px,86vw);height:min(520px,66vh);
+  background:rgba(20,20,23,.97);backdrop-filter:blur(28px);
+  border:1px solid rgba(255,255,255,.13);border-radius:14px;
+  box-shadow:0 24px 70px rgba(0,0,0,.65),0 2px 8px rgba(0,0,0,.4);
+  display:flex;flex-direction:column;overflow:hidden;
+  animation:winIn .28s cubic-bezier(.3,1.1,.4,1);
+}
+@keyframes winIn{from{opacity:0;transform:scale(.96) translateY(10px);}to{opacity:1;transform:none;}}
+.win.min{display:none;}
+.win .tbar{
+  height:40px;flex:none;display:flex;align-items:center;gap:10px;padding:0 14px;
+  background:rgba(255,255,255,.04);border-bottom:1px solid var(--line);
+  cursor:grab;user-select:none;
+}
+.win .tbar:active{cursor:grabbing;}
+.win .lights{display:flex;gap:8px;}
+.win .light{width:12px;height:12px;border-radius:50%;cursor:pointer;}
+.win .light.r{background:#FF5F57;}
+.win .light.y{background:#FEBC2E;}
+.win .light.g{background:#28C840;}
+.win .title{
+  font-family:var(--mono);font-size:12px;color:var(--dim);letter-spacing:.08em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.win .body{flex:1;overflow-y:auto;padding:26px 30px;}
+.win .body::-webkit-scrollbar{width:8px;}
+.win .body::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:99px;}
+
+/* ============ App 内容通用 ============ */
+.h-hero{font-size:26px;font-weight:800;line-height:1.35;letter-spacing:-.01em;}
+.h-hero em{font-style:normal;color:var(--yellow);}
+.h-sub{font-size:13px;color:var(--dim);margin-top:10px;line-height:1.8;}
+.h-sec{
+  font-family:var(--mono);font-size:11px;color:var(--yellow);
+  letter-spacing:.18em;margin:30px 0 14px;display:flex;align-items:center;gap:10px;
+}
+.h-sec::after{content:"";flex:1;height:1px;background:var(--line);}
+.chips{display:flex;gap:8px;flex-wrap:wrap;}
+.chip{
+  font-size:12px;padding:6px 12px;border-radius:99px;
+  border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--dim);
+}
+.chip b{color:var(--yellow);font-weight:600;}
+.card{
+  background:var(--panel-2);border:1px solid var(--line);border-radius:var(--radius);
+  padding:18px 20px;
+}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+@media(max-width:640px){.grid2,.grid3{grid-template-columns:1fr;}}
+.step{display:flex;gap:14px;padding:14px 0;border-bottom:1px dashed var(--line);}
+.step:last-child{border-bottom:none;}
+.step .n{
+  font-family:var(--mono);font-size:12px;color:var(--yellow);
+  width:34px;height:34px;flex:none;border-radius:10px;
+  border:1px solid rgba(245,196,0,.4);display:flex;align-items:center;justify-content:center;
+}
+.step .tt{font-size:14px;font-weight:600;}
+.step .dd{font-size:12.5px;color:var(--dim);margin-top:4px;line-height:1.7;}
+.btn-y{
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--yellow);color:#000;font-weight:700;font-size:13px;
+  padding:10px 20px;border-radius:99px;transition:.15s;
+}
+.btn-y:hover{filter:brightness(1.06);}
+.btn-y:active{transform:scale(.97);}
+.btn-ghost{
+  display:inline-flex;align-items:center;gap:8px;
+  border:1px solid var(--line);color:var(--text);font-size:13px;
+  padding:10px 20px;border-radius:99px;transition:.15s;
+}
+.btn-ghost:hover{background:rgba(255,255,255,.06);}
+.quote-card{border-left:3px solid var(--yellow);}
+.quote-card .qt{font-size:14px;line-height:1.9;color:rgba(255,255,255,.85);}
+.quote-card .who{margin-top:10px;font-size:12px;color:var(--dim-2);font-family:var(--mono);}
+table.cmp{width:100%;border-collapse:collapse;font-size:12.5px;}
+table.cmp th,table.cmp td{padding:10px 10px;border-bottom:1px solid var(--line);text-align:left;line-height:1.6;}
+table.cmp th{font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.08em;font-weight:500;}
+table.cmp td:first-child{color:var(--dim);white-space:nowrap;}
+table.cmp .fu{color:var(--yellow);}
+.avatar-sm{
+  width:52px;height:52px;border-radius:50%;flex:none;
+  background:linear-gradient(135deg,#2A2A2E,#19191C);border:1.5px solid rgba(245,196,0,.55);
+  display:flex;align-items:center;justify-content:center;
+  font-size:20px;font-weight:700;color:var(--yellow);overflow:hidden;position:relative;
+}
+.avatar-sm img{width:100%;height:100%;object-fit:cover;object-position:50% 28%;}
+.person{display:flex;gap:16px;align-items:flex-start;}
+.person .nm{font-size:16px;font-weight:700;}
+.person .rl{font-size:12px;color:var(--yellow);margin-top:3px;}
+.person .ds{font-size:12.5px;color:var(--dim);margin-top:8px;line-height:1.8;}
+.mono-tag{font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.06em;}
+.field{margin-bottom:14px;}
+.field label{display:block;font-size:12px;color:var(--dim);margin-bottom:6px;letter-spacing:.04em;}
+.field input,.field select,.field textarea{
+  width:100%;background:rgba(255,255,255,.05);border:1px solid var(--line);
+  border-radius:10px;padding:10px 12px;color:var(--text);font-size:13px;outline:none;
+  transition:border .15s;
+}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:rgba(245,196,0,.6);}
+.field textarea{resize:vertical;min-height:70px;line-height:1.7;}
+.field select option{background:#1B1B1E;}
+.gen-out{
+  background:rgba(0,0,0,.45);border:1px solid var(--line);border-radius:12px;
+  padding:16px;font-family:var(--mono);font-size:12px;line-height:1.9;
+  color:rgba(255,255,255,.85);white-space:pre-wrap;max-height:240px;overflow-y:auto;
+}
+.faq-item{border-bottom:1px solid var(--line);}
+.faq-q{
+  width:100%;text-align:left;padding:16px 4px;display:flex;align-items:center;gap:12px;
+  font-size:14px;font-weight:600;color:var(--text);
+}
+.faq-q .mk{color:var(--yellow);font-family:var(--mono);flex:none;transition:transform .2s;}
+.faq-item.open .mk{transform:rotate(45deg);}
+.faq-a{max-height:0;overflow:hidden;transition:max-height .3s ease;font-size:13px;color:var(--dim);line-height:1.9;}
+.faq-item.open .faq-a{max-height:200px;padding-bottom:16px;}
+.range-row{display:flex;align-items:center;gap:14px;margin-bottom:18px;}
+.range-row label{font-size:12.5px;color:var(--dim);width:88px;flex:none;}
+.range-row input[type=range]{flex:1;accent-color:var(--yellow);}
+.range-row .val{font-family:var(--mono);font-size:12px;color:var(--yellow);width:70px;text-align:right;flex:none;}
+.big-num{font-size:42px;font-weight:800;color:var(--yellow);font-variant-numeric:tabular-nums;line-height:1.1;}
+.qr-ph{
+  width:150px;height:150px;border-radius:14px;flex:none;
+  background:
+    repeating-linear-gradient(0deg,rgba(245,196,0,.35) 0 6px,transparent 6px 12px),
+    repeating-linear-gradient(90deg,rgba(245,196,0,.35) 0 6px,rgba(20,20,22,0) 6px 12px),
+    #141416;
+  border:1px dashed rgba(245,196,0,.6);
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  font-size:11px;color:var(--yellow);line-height:1.7;font-family:var(--mono);padding:10px;
+}
+.trash-empty{
+  display:flex;flex-direction:column;align-items:center;gap:12px;padding:44px 0;text-align:center;
+}
+.trash-empty .big{font-size:40px;}
+.trash-empty p{font-size:13px;color:var(--dim);line-height:1.9;max-width:340px;}
+.trash-empty b{color:var(--yellow);font-weight:600;}
+
+/* ============ ⌘K ============ */
+#cmdk{
+  position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.5);backdrop-filter:blur(6px);
+  display:none;align-items:flex-start;justify-content:center;padding-top:16vh;
+}
+#cmdk.show{display:flex;}
+#cmdk .box{
+  width:min(480px,90vw);background:rgba(24,24,27,.97);border:1px solid rgba(255,255,255,.14);
+  border-radius:14px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.6);
+}
+#cmdk input{
+  width:100%;background:none;border:none;outline:none;color:#fff;
+  padding:16px 18px;font-size:15px;border-bottom:1px solid var(--line);
+}
+#cmdk .list{max-height:280px;overflow-y:auto;padding:8px;}
+#cmdk .item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:9px;font-size:13px;cursor:pointer;}
+#cmdk .item:hover,#cmdk .item.sel{background:rgba(245,196,0,.12);}
+#cmdk .item .ic{width:28px;height:28px;border-radius:8px;background:rgba(255,255,255,.08);
+  display:flex;align-items:center;justify-content:center;font-size:14px;}
+#cmdk .none{padding:20px;text-align:center;color:var(--dim-2);font-size:13px;}
+
+/* ============ 移动端降级 ============ */
+@media(max-width:640px){
+  #icons{grid-template-columns:repeat(3,88px);justify-content:center;}
+  .win{width:94vw!important;height:74vh!important;left:3vw!important;top:5vh!important;}
+  #callPre .actions{gap:44px;}
+}
+</style>
+</head>
+<body>
+
+<!-- 开机 -->
+<div id="boot">
+  <div class="logo">Found<em>U</em>.ai</div>
+  <div class="bar"><i></i></div>
+</div>
+
+<!-- 锁屏 -->
+<div id="lock" class="layer">
+  <div class="lockdate" id="lockDate">12月3日 星期三</div>
+  <div class="clock" id="lockClock">09:41</div>
+  <div class="widgets">
+    <div class="widget"><div class="num">22 年</div><div class="lbl">人才服务经验</div></div>
+    <div class="widget"><div class="num">500+</div><div class="lbl">成长型企业</div></div>
+    <div class="widget"><div class="num">10,000+</div><div class="lbl">筛选后人才资料</div></div>
+  </div>
+  <div class="notifs">
+    <div class="notif">
+      <div class="icon">F</div>
+      <div style="flex:1">
+        <div class="t">FoundU.ai</div>
+        <div class="b">有一条来自首席人才官张美吉的来电等待接听</div>
+      </div>
+      <div class="time">现在</div>
+    </div>
+    <div class="notif">
+      <div class="icon" style="background:#232326;color:var(--yellow);border:1px solid var(--line)" data-icon="edit"></div>
+      <div style="flex:1">
+        <div class="t">需求整理器</div>
+        <div class="b">从一个真实需求开始 —— 3 分钟整理你的招聘岗位</div>
+      </div>
+      <div class="time">9:41</div>
+    </div>
+    <div class="notif">
+      <div class="icon" style="background:#232326;color:var(--yellow);border:1px solid var(--line)" data-icon="bar-chart"></div>
+      <div style="flex:1">
+        <div class="t">Media Kit</div>
+        <div class="b">让真正优秀的人才被发现。被识别。被匹配。</div>
+      </div>
+      <div class="time">8:30</div>
+    </div>
+  </div>
+  <div class="swipe" id="swipeBtn">
+    <div class="chev" data-icon="chevron-up"></div>
+    <div>上滑解锁</div>
+  </div>
+</div>
+
+<!-- 来电 -->
+<div id="call" class="layer hidden">
+  <div class="bgphoto"></div>
+  <div class="bgshade"></div>
+  <div class="callstatus" id="callStatus">FoundU.ai 语音通话…</div>
+  <div class="caller">
+    <div class="avatar-wrap">
+      <div class="ring"></div><div class="ring r2"></div>
+      <div class="avatar" id="callAvatar"><img src="assets/meiji.jpeg" alt="张美吉"></div>
+    </div>
+    <div class="name">张美吉</div>
+    <div class="role">FoundU.ai · 首席人才官</div>
+    <div class="tag">VOICE INTRO · 20S</div>
+  </div>
+
+  <div id="callPre">
+    <div class="actions">
+      <button class="callbtn decline" id="btnDecline"><span class="btn" data-icon="phone-off"></span><span>拒绝</span></button>
+      <button class="callbtn accept" id="btnAccept"><span class="btn" data-icon="phone-incoming"></span><span>接听</span></button>
+    </div>
+  </div>
+
+  <div id="callLive">
+    <div class="timer" id="callTimer">00:00</div>
+    <div class="rec"><i></i>已接听 · 录制介绍</div>
+    <div class="caps" id="caps"></div>
+    <div class="endwrap"><button class="endbtn" id="btnEnd" data-icon="phone-off" aria-label="挂断"></button></div>
+  </div>
+</div>
+
+<!-- 挂断通知 -->
+<div id="callEndedToast">
+  <div class="icon" data-icon="phone"></div>
+  <div style="flex:1">
+    <div class="t">通话结束 <span class="mono-tag" id="toastDur">00:20</span></div>
+    <div class="b">想聊聊你正在招的岗位？预约一次 30 分钟沟通。</div>
+    <span class="go">查看联系方式 →</span>
+  </div>
+</div>
+
+<!-- 桌面 -->
+<div id="desktop" class="layer hidden">
+  <div id="menubar">
+    <span class="logo">Found<em>U</em>.ai</span>
+    <button class="mbtn" data-open="readme">简介</button>
+    <button class="mbtn" data-open="brief">需求整理器</button>
+    <button class="mbtn" data-open="contact">联系方式</button>
+    <span class="spacer"></span>
+    <button class="mbtn" id="cmdkBtn">⌘K 搜索</button>
+    <button class="mb-cta" data-open="contact">预约沟通</button>
+    <span id="mbClock">09:41</span>
+  </div>
+  <div id="icons"></div>
+  <div id="dock"></div>
+</div>
+
+<!-- ⌘K -->
+<div id="cmdk">
+  <div class="box">
+    <input id="cmdkInput" placeholder="搜索 App…" autocomplete="off">
+    <div class="list" id="cmdkList"></div>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   FoundU OS — 单文件售前站
+   结构：开机 → 锁屏 → 来电（录制语音介绍，字幕模拟）→ 桌面（窗口系统）
+   占位项均以「todo-badge」标出，素材到位后替换。
+   ===================================================================== */
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+
+/* ---------- 图标库（feather 风格线性图标，1.7px 描边） ---------- */
+const PHONE_BODY = '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.08 4.18 2 2 0 0 1 4.06 2h3a2 2 0 0 1 2 1.72c.12.9.32 1.78.59 2.63a2 2 0 0 1-.45 2.11L8 9.69a16 16 0 0 0 6.31 6.31l1.23-1.2a2 2 0 0 1 2.11-.45c.85.27 1.73.47 2.63.59A2 2 0 0 1 22 16.92Z"/>';
+const ICONS = {
+  'file-text':'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M9 17h4"/>',
+  'edit':'<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4Z"/>',
+  'bar-chart':'<path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/>',
+  'layers':'<path d="m12 2-10 5 10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/>',
+  'message':'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  'target':'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  'credit-card':'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
+  'help':'<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+  'phone':PHONE_BODY,
+  'phone-incoming':'<path d="M16 2v6h6"/><path d="m23 1-6 6"/>'+PHONE_BODY,
+  'phone-off':'<path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.25a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.36 9.7"/><path d="m23 1-6 6"/>',
+  'trash':'<path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="m19 6-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/>',
+  'x':'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  'chevron-up':'<path d="m18 15-6-6-6 6"/>',
+  'users':'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  'check-circle':'<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4 12 14.01l-3-3"/>',
+  'arrow-up-right':'<path d="M7 17 17 7"/><path d="M7 7h10v10"/>',
+};
+function svgIcon(n){
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]||''}</svg>`;
+}
+
+/* ---------- 时钟 ---------- */
+function tick(){
+  const d = new Date();
+  const hh = String(d.getHours()).padStart(2,'0');
+  const mm = String(d.getMinutes()).padStart(2,'0');
+  $('#lockClock').textContent = hh+':'+mm;
+  $('#mbClock').textContent = hh+':'+mm;
+  const wd = ['日','一','二','三','四','五','六'][d.getDay()];
+  $('#lockDate').textContent = `${d.getMonth()+1}月${d.getDate()}日 星期${wd}`;
+}
+tick(); setInterval(tick, 10000);
+
+/* ---------- App 定义 ---------- */
+const APPS = {
+  readme:{ title:'README.me', icon:'file-text', y:true, render:renderReadme },
+  brief:{ title:'需求整理器', icon:'edit', y:true, render:renderBrief },
+  data:{ title:'Media Kit', icon:'bar-chart', render:renderData },
+  cases:{ title:'匹配案例', icon:'layers', render:renderCases },
+  quotes:{ title:'客户证言', icon:'message', render:renderQuotes },
+  reach:{ title:'人才覆盖计算器', icon:'target', render:renderReach },
+  plans:{ title:'服务方式', icon:'credit-card', render:renderPlans },
+  faq:{ title:'FAQ', icon:'help', render:renderFaq },
+  contact:{ title:'联系方式', icon:'phone', y:true, render:renderContact },
+  trash:{ title:'保 offer 承诺 (0)', icon:'trash', render:renderTrash },
+};
+const DOCK_ORDER = ['readme','brief','data','cases','quotes','reach','plans','faq','contact','trash'];
+
+/* ---------- 窗口管理 ---------- */
+let zTop = 100;
+const openWins = {}; // id -> {el, minimized}
+
+function openApp(id){
+  const app = APPS[id]; if(!app) return;
+  const w = openWins[id];
+  if(w){
+    w.el.classList.remove('min');
+    focusWin(id);
+    syncDock();
+    return;
+  }
+  const el = document.createElement('div');
+  el.className = 'win';
+  el.style.left = (60 + Object.keys(openWins).length*36) + 'px';
+  el.style.top  = (52 + Object.keys(openWins).length*28) + 'px';
+  el.innerHTML = `
+    <div class="tbar">
+      <div class="lights">
+        <span class="light r" data-act="close"></span>
+        <span class="light y" data-act="min"></span>
+        <span class="light g" data-act="zoom"></span>
+      </div>
+      <div class="title">${app.title}</div>
+    </div>
+    <div class="body"></div>`;
+  $('#desktop').appendChild(el);
+  app.render(el.querySelector('.body'));
+  openWins[id] = { el, minimized:false };
+  // 交互
+  el.addEventListener('pointerdown', ()=>focusWin(id), true);
+  el.querySelectorAll('.light').forEach(l=>{
+    l.addEventListener('click', e=>{
+      e.stopPropagation();
+      const act = l.dataset.act;
+      if(act==='close'){ el.remove(); delete openWins[id]; }
+      if(act==='min'){ el.classList.add('min'); openWins[id].minimized = true; }
+      if(act==='zoom'){
+        el.style.width = el.dataset.zw ? '' : '94vw';
+        el.style.height = el.dataset.zh ? '' : '84vh';
+        el.style.left = el.dataset.zw ? el.style.left : '3vw';
+        el.style.top = el.dataset.zh ? el.style.top : '4vh';
+        el.dataset.zw = el.dataset.zw ? '' : '1';
+        el.dataset.zh = el.dataset.zh ? '' : '1';
+      }
+      syncDock();
+    });
+  });
+  dragWin(el, el.querySelector('.tbar'));
+  focusWin(id);
+  syncDock();
+  const body = el.querySelector('.body');
+  if(body) body.scrollTop = 0;
+}
+
+function focusWin(id){
+  const w = openWins[id]; if(!w) return;
+  w.el.style.zIndex = ++zTop;
+  Object.entries(openWins).forEach(([k,v])=>{
+    v.el.querySelector('.tbar').style.opacity = k===id ? 1 : .6;
+  });
+}
+
+function dragWin(el, handle){
+  let sx,sy,ox,oy,dragging=false;
+  handle.addEventListener('pointerdown', e=>{
+    if(e.target.classList.contains('light')) return;
+    dragging=true; sx=e.clientX; sy=e.clientY;
+    ox=el.offsetLeft; oy=el.offsetTop;
+    handle.setPointerCapture(e.pointerId);
+  });
+  handle.addEventListener('pointermove', e=>{
+    if(!dragging) return;
+    el.style.left = Math.max(0, ox + e.clientX - sx) + 'px';
+    el.style.top  = Math.max(30, oy + e.clientY - sy) + 'px';
+  });
+  handle.addEventListener('pointerup', ()=>dragging=false);
+}
+
+function syncDock(){
+  $$('.dock-item').forEach(d=>d.classList.toggle('open', !!openWins[d.dataset.open]));
+}
+
+/* ---------- 桌面图标 / Dock ---------- */
+function buildLauncher(){
+  const icons = $('#icons');
+  const dock = $('#dock');
+  DOCK_ORDER.forEach(id=>{
+    const app = APPS[id];
+    // 桌面图标（前 6 个）
+    if(['readme','brief','data','cases','reach','contact'].includes(id)){
+      const d = document.createElement('div');
+      d.className = 'dicon';
+      d.innerHTML = `<div class="ic ${app.y?'y':''}">${svgIcon(app.icon)}</div><div class="lb">${app.title}</div>`;
+      d.addEventListener('click', ()=>openApp(id));
+      icons.appendChild(d);
+    }
+    // Dock（全部）
+    const dk = document.createElement('div');
+    dk.className = 'dock-item';
+    dk.dataset.open = id;
+    dk.innerHTML = `<div class="ic ${app.y?'y':''}">${svgIcon(app.icon)}</div><div class="tip">${app.title}</div><div class="dot"></div>`;
+    dk.addEventListener('click', ()=>openApp(id));
+    dock.appendChild(dk);
+  });
+  $$('[data-open]').forEach(b=>{
+    if(b.classList.contains('mbtn') || b.classList.contains('mb-cta'))
+      b.addEventListener('click', ()=>openApp(b.dataset.open));
+  });
+}
+
+/* =====================================================================
+   App 内容
+   ===================================================================== */
+
+/* ---------- README ---------- */
+function renderReadme(el){
+  el.innerHTML = `
+    <div class="h-hero">让真正优秀的人才<br><em>被发现。被识别。被匹配。</em></div>
+    <div class="h-sub">
+      FoundU.ai 专注高潜年轻人的专业人才招聘服务——用高管猎头的方法，
+      寻找能够深入业务现场的<span style="color:var(--yellow)">高潜年轻人</span>。
+      企业需要的不是更多简历，而是真正值得面试、能够解决业务问题的人。
+    </div>
+    <div class="chips" style="margin-top:18px">
+      <span class="chip"><b>22 年</b> 人才服务经验</span>
+      <span class="chip"><b>500+</b> 家成长型企业</span>
+      <span class="chip"><b>10,000+</b> 份筛选后人才资料</span>
+      <span class="chip">企业营收 <b>1–30 亿</b></span>
+    </div>
+
+    <div class="h-sec">方法论 · 三步</div>
+    <div class="card">
+      <div class="step"><div class="n">01</div><div><div class="tt">从业务出发，定义真实人才需求</div><div class="dd">先弄清楚业务要解决什么问题，再定义这个人要交付什么。</div></div></div>
+      <div class="step"><div class="n">02</div><div><div class="tt">用专业识人，判断能力与成长潜力</div><div class="dd">深入访谈与追问，核实真实贡献，判断能力与潜力。</div></div></div>
+      <div class="step"><div class="n">03</div><div><div class="tt">促双向匹配，推动适配人才引入</div><div class="dd">企业与候选人双向确认，推动真正适配的人才落地。</div></div></div>
+    </div>
+
+    <div class="h-sec">我们寻找的高潜人才 · 三类画像</div>
+    <div class="grid3">
+      <div class="card"><div class="tt" style="font-weight:700;font-size:14px">项目管理型</div><div class="dd" style="font-size:12px;color:var(--dim);margin-top:6px;line-height:1.7">统筹推进，跟进复盘与事项闭环</div></div>
+      <div class="card"><div class="tt" style="font-weight:700;font-size:14px">产品探索型</div><div class="dd" style="font-size:12px;color:var(--dim);margin-top:6px;line-height:1.7">研究新方向，验证产品与业务假设</div></div>
+      <div class="card"><div class="tt" style="font-weight:700;font-size:14px">增长经营型</div><div class="dd" style="font-size:12px;color:var(--dim);margin-top:6px;line-height:1.7">推进渠道、内容、客户与商业化任务</div></div>
+    </div>
+
+    <div class="h-sec">人物</div>
+    <div class="grid2">
+      <div class="card person">
+        <div class="avatar-sm">石<span class="todo-badge" style="position:absolute;bottom:-6px;right:-8px">照片占位</span></div>
+        <div>
+          <div class="nm">石浩辰</div>
+          <div class="rl">CEO · 连续创业者 / 早期投资人</div>
+          <div class="ds">人大 MBA；投资 30+ 家早期项目（硬科技·泛航空·互联网）；从经营视角校验用人需求，锚定 AI-Native 人才评判标准。</div>
+        </div>
+      </div>
+      <div class="card person">
+        <div class="avatar-sm"><img src="assets/meiji.jpeg" alt="张美吉"></div>
+        <div>
+          <div class="nm">张美吉</div>
+          <div class="rl">首席人才官 · 高管猎头 IP 第一人</div>
+          <div class="ds">22 年顶级人才交易与创始人服务；服务 500+ 家成长型企业创始人；主理创始人私董会「九十里」；公众号「张美吉」。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="h-sec">客户覆盖行业</div>
+    <div class="card" style="padding:10px;background:#F4F1EA;">
+      <img src="assets/client.png" alt="客户覆盖行业：互联网|AI · 生活服务 · 教育 · 生物医药 · 企业服务 · 智能智造 · 金融保险 · 文化娱乐 · 消费零售"
+        style="width:100%;display:block;border-radius:8px;">
+    </div>
+    <div class="chips" style="margin-top:12px">
+      <span class="chip">互联网 · <b>AI</b></span><span class="chip">生物医药</span><span class="chip">企业服务</span>
+      <span class="chip">智能智造</span><span class="chip">金融保险</span><span class="chip">文化娱乐</span>
+      <span class="chip">消费零售</span><span class="chip">教育</span><span class="chip">生活服务</span>
+    </div>
+
+    <div class="h-sec">上线路径</div>
+    <div class="card">
+      <div class="step"><div class="n">${svgIcon('phone')}</div><div><div class="tt">Call · 从一个真实需求开始</div><div class="dd">整理你的岗位与业务问题，开启第一次沟通。</div></div></div>
+      <div class="step"><div class="n">${svgIcon('users')}</div><div><div class="tt">Match · 人才检索与匹配</div><div class="dd">业务画像分析、实践识别、意愿核对。</div></div></div>
+      <div class="step"><div class="n">${svgIcon('check-circle')}</div><div><div class="tt">Interview · 有效面试</div><div class="dd">经授权的候选人资料，企业自主选择，协调有效面试。</div></div></div>
+      <div class="step"><div class="n">${svgIcon('arrow-up-right')}</div><div><div class="tt">Onboard · 引入落地</div><div class="dd">双向匹配的人才真正进入团队，开始交付。</div></div></div>
+    </div>
+
+    <div style="margin-top:26px;display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn-y" data-goto="brief">整理我的需求 →</button>
+      <button class="btn-ghost" data-goto="contact">直接联系</button>
+    </div>
+  `;
+  el.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>openApp(b.dataset.goto)));
+}
+
+/* ---------- 需求整理器 ---------- */
+function renderBrief(el){
+  el.innerHTML = `
+    <div class="h-hero">从一个真实需求开始</div>
+    <div class="h-sub">你最想交出去的，是哪一件事？也可以是一个明确的招聘岗位。
+      先整理需求，让下一次沟通更有重点。<span class="mono-tag">（本地生成，不会提交任何数据）</span></div>
+    <div class="h-sec">需求信息</div>
+    <div class="grid2">
+      <div class="field"><label>企业名称</label><input id="bfCo" placeholder="例：真域无界 GenuX"></div>
+      <div class="field"><label>目标岗位</label><input id="bfRole" placeholder="例：商务拓展与商业化经理"></div>
+      <div class="field"><label>薪酬范围</label><input id="bfPay" placeholder="例：25–40K · 14 薪"></div>
+      <div class="field"><label>地点与到岗要求</label><input id="bfLoc" placeholder="例：北京 · 一个月内到岗"></div>
+    </div>
+    <div class="field"><label>这个岗位要解决的业务问题</label>
+      <textarea id="bfBiz" placeholder="例：需要搭建 0–1 的商业化体系，把 AI 数据基础设施卖进央国企……"></textarea></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 22px">
+      <button class="btn-y" id="bfGen">生成需求单 →</button>
+      <button class="btn-ghost" id="bfCopy" style="display:none">复制</button>
+      <button class="btn-ghost" id="bfDown" style="display:none">下载 .txt</button>
+    </div>
+    <div class="gen-out" id="bfOut" style="display:none"></div>
+    <div style="margin-top:20px">
+      <button class="btn-y" data-goto="contact">整理好了，去沟通 →</button>
+    </div>
+  `;
+  el.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>openApp(b.dataset.goto)));
+  el.querySelector('#bfGen').addEventListener('click', ()=>{
+    const g = id => (el.querySelector(id).value || '').trim() || '（待补充）';
+    const no = 'FU-' + String(Math.floor(1000+Math.random()*9000));
+    const d = new Date();
+    const txt =
+`# FoundU.ai 招聘需求单 ${no}
+# 生成时间 ${d.toLocaleString('zh-CN')}（仅保存在本地）
+
+【企业名称】${g('#bfCo')}
+【目标岗位】${g('#bfRole')}
+【薪酬范围】${g('#bfPay')}
+【地点/到岗】${g('#bfLoc')}
+
+【要解决的业务问题】
+${g('#bfBiz')}
+
+【下一步】
+· 与 FoundU.ai 顾问沟通此需求单（联系方式 App）
+· 未明确的字段可先整理核心目标，沟通中一起补齐`;
+    const out = el.querySelector('#bfOut');
+    out.style.display='block'; out.textContent = txt;
+    el.querySelector('#bfCopy').style.display='inline-flex';
+    el.querySelector('#bfDown').style.display='inline-flex';
+    el.querySelector('#bfCopy').onclick = ()=>{navigator.clipboard.writeText(txt);};
+    el.querySelector('#bfDown').onclick = ()=>{
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([txt],{type:'text/plain;charset=utf-8'}));
+      a.download = `FoundU需求单_${no}.txt`; a.click();
+    };
+  });
+}
+
+/* ---------- Media Kit ---------- */
+function renderData(el){
+  el.innerHTML = `
+    <div class="h-hero">数据面板 <span class="serif-i" style="font-size:16px;color:var(--dim)">Beyond the résumé</span></div>
+    <div class="h-sub">所有的判断，建立在真实的人才积累与创始人服务之上。</div>
+    <div class="grid3" style="margin-top:20px">
+      <div class="card" style="text-align:center"><div class="big-num">22</div><div class="mono-tag" style="margin-top:6px">年 · 人才服务经验</div></div>
+      <div class="card" style="text-align:center"><div class="big-num">500+</div><div class="mono-tag" style="margin-top:6px">家 · 成长型企业服务积累</div></div>
+      <div class="card" style="text-align:center"><div class="big-num">10K+</div><div class="mono-tag" style="margin-top:6px">份 · 筛选后人才资料</div></div>
+    </div>
+    <div class="h-sec">人才资源网络 · 四个来源</div>
+    <div class="grid2">
+      <div class="card"><div style="font-weight:700;font-size:13.5px">高校人才网络</div><div class="dd" style="font-size:12px;color:var(--dim);margin-top:5px">高潜年轻人才的源头池</div></div>
+      <div class="card"><div style="font-weight:700;font-size:13.5px">AI 与创新创业生态</div><div class="dd" style="font-size:12px;color:var(--dim);margin-top:5px">黑客马拉松 · AI 开发者社区 · 创新竞赛</div></div>
+      <div class="card"><div style="font-weight:700;font-size:13.5px">优质职场人才</div><div class="dd" style="font-size:12px;color:var(--dim);margin-top:5px">成长型企业中的实战派</div></div>
+      <div class="card"><div style="font-weight:700;font-size:13.5px">专业人才服务网络</div><div class="dd" style="font-size:12px;color:var(--dim);margin-top:5px">22 年积累的行业网络</div></div>
+    </div>
+    <div class="h-sec">价值对比</div>
+    <div class="card" style="overflow-x:auto">
+      <table class="cmp">
+        <tr><th>维度</th><th>企业自主招聘</th><th>传统猎头</th><th>FoundU.ai</th></tr>
+        <tr><td>人才搜索</td><td>HR/创始人自行搜索建联</td><td>顾问寻访推荐</td><td class="fu">AI 辅助检索 + 专业人才访谈</td></tr>
+        <tr><td>前期投入</td><td>平台渠道、人力、筛选时间</td><td>部分收前期启动费+高成功费</td><td class="fu">首次看简历免费；按有效面试收费</td></tr>
+        <tr><td>技术理解</td><td>取决于内部 HR 与技术团队</td><td>取决于顾问行业理解</td><td class="fu">技术业务需求纳入能力评估</td></tr>
+        <tr><td>成交能力识别</td><td>简历+自行面试</td><td>取决于顾问评估深度</td><td class="fu">追问真实商机、PoC、签约与回款贡献</td></tr>
+        <tr><td>候选人沟通</td><td>依赖企业品牌与渠道</td><td>顾问协助沟通</td><td class="fu">专业沟通，解释创业机会与真实职责</td></tr>
+        <tr><td>费用触发</td><td>先投入渠道人力</td><td>签约付启动费；入职按年薪比例</td><td class="fu">实际有效面试按次计费</td></tr>
+      </table>
+    </div>
+    <div class="chips" style="margin-top:16px">
+      <span class="chip">降低前置搜索成本</span><span class="chip">提高有效面试判断质量</span>
+      <span class="chip">帮助创业公司吸引人才</span><span class="chip">让投入与实际交付关联</span>
+    </div>
+  `;
+}
+
+/* ---------- 匹配案例 ---------- */
+function renderCases(el){
+  const tag = t=>`<span class="chip">${t}</span>`;
+  el.innerHTML = `
+    <div class="h-hero">匹配案例 <span class="mono-tag">脱敏展示</span></div>
+    <div class="h-sub">
+      客户：真域无界 GenuX —— AI 数据基础设施（3D/4D 数字资产 · Real2Sim · 可交互数字环境 · 数据定制方案）。
+      岗位：商务拓展与商业化经理（AI 技术商务 / 0–1 商业化）。
+    </div>
+    <div class="h-sec">岗位洞察 · 四个难点</div>
+    <div class="grid2">
+      <div class="card" style="font-size:13px">懂技术的，未必懂成交</div>
+      <div class="card" style="font-size:13px">懂销售的，未必懂技术</div>
+      <div class="card" style="font-size:13px">有资源的，不等于能闭环</div>
+      <div class="card" style="font-size:13px">需要有人搭建 0–1 体系</div>
+    </div>
+    <div class="h-sec">候选人资料 · 经授权脱敏</div>
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:12px">
+        <span class="mono-tag" style="background:var(--yellow-soft);color:var(--yellow);padding:4px 10px;border-radius:8px">A</span>
+        <div style="font-weight:700;font-size:14px">AI 企业销售</div>
+        <span class="mono-tag" style="margin-left:auto">匹配画像：AI 技术产品商业化</span>
+      </div>
+      <div class="chips" style="margin-top:12px">
+        ${tag('国际云生态大客户销售')}${tag('100+ 线索')}${tag('2 家签约')}
+        ${tag('百万元级成交')}${tag('储备 830 万月消耗高潜项目')}${tag('700+ 客户 · 500+ 商机')}
+      </div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <span class="mono-tag" style="background:var(--yellow-soft);color:var(--yellow);padding:4px 10px;border-radius:8px">B</span>
+        <div style="font-weight:700;font-size:14px">技术解决方案</div>
+        <span class="mono-tag" style="margin-left:auto">匹配画像：企业级基础设施销售</span>
+      </div>
+      <div class="chips" style="margin-top:12px">
+        ${tag('AI 解决方案与项目经理')}${tag('服务央国企')}${tag('经手 500 万+ 合同')}
+        ${tag('点位评分模型筛选高潜点位 1 万+')}${tag('知识图谱项目帮客户售后成本降 30%')}
+      </div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <span class="mono-tag" style="background:var(--yellow-soft);color:var(--yellow);padding:4px 10px;border-radius:8px">C</span>
+        <div style="font-weight:700;font-size:14px">AI 商业化增长</div>
+        <span class="mono-tag" style="margin-left:auto">匹配画像：技术成果与产品商业化</span>
+      </div>
+      <div class="chips" style="margin-top:12px">
+        ${tag('AI 应用创业公司联创 / COO')}${tag('全球获客 7,000 万+')}${tag('MAU 300 万+')}
+        ${tag('ARR 近 1,000 万美元')}${tag('美国市场单周新增 50 万+')}
+      </div>
+    </div>
+    <div class="h-sec">评估维度 · 六维</div>
+    <div class="chips">
+      ${tag('技术理解')}${tag('ToB 商务拓展')}${tag('商业化成交')}
+      ${tag('客户资源与行业认知')}${tag('解决方案与产品包装')}${tag('跨团队协作')}
+    </div>
+    <div style="margin-top:24px"><button class="btn-y" data-goto="contact">想看你的岗位能匹配到谁 →</button></div>
+  `;
+  el.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>openApp(b.dataset.goto)));
+}
+
+/* ---------- 客户证言（占位） ---------- */
+function renderQuotes(el){
+  el.innerHTML = `
+    <div class="h-hero">客户证言 <span class="todo-badge">素材占位 · 待客户提供</span></div>
+    <div class="h-sub">来自创始人们的一句话。素材到位后替换以下占位卡片。</div>
+    <div class="h-sec">待补充</div>
+    <div class="card quote-card">
+      <div class="qt">「占位证言一：2–3 句原话，讲效果不讲过程。例如『两周内看到了三类画像里最想见的人，第一次觉得面试费用花得明白。』」</div>
+      <div class="who">—— 待补充 · 客户名 / 职位 / 公司 <span class="todo-badge">占位</span></div>
+    </div>
+    <div class="card quote-card" style="margin-top:12px">
+      <div class="qt">「占位证言二：强调判断质量与沟通成本下降。」</div>
+      <div class="who">—— 待补充 · 客户名 / 职位 / 公司 <span class="todo-badge">占位</span></div>
+    </div>
+    <div class="card quote-card" style="margin-top:12px">
+      <div class="qt">「占位证言三：强调高潜年轻人的稀缺性与匹配速度。」</div>
+      <div class="who">—— 待补充 · 客户名 / 职位 / 公司 <span class="todo-badge">占位</span></div>
+    </div>
+    <div class="h-sub" style="margin-top:20px">
+      需要的证言规格：2–3 句客户原话（讲效果与痛点解决）+ 署名（姓名/职位/公司，可脱敏）+ 可选客户 Logo。
+    </div>
+  `;
+}
+
+/* ---------- 人才覆盖计算器 ---------- */
+function renderReach(el){
+  el.innerHTML = `
+    <div class="h-hero">人才覆盖计算器</div>
+    <div class="h-sub">基于 10,000+ 份筛选后人才资料与三类画像分布的粗略换算。
+      <span class="mono-tag">估算仅供参考，实际覆盖以需求沟通为准。</span></div>
+    <div class="h-sec">你的岗位条件</div>
+    <div class="field"><label>高潜画像类型</label>
+      <select id="rcType">
+        <option value="0.35">项目管理型（统筹推进与闭环）</option>
+        <option value="0.40">产品探索型（新方向与假设验证）</option>
+        <option value="0.25">增长经营型（渠道·内容·商业化）</option>
+      </select></div>
+    <div class="range-row"><label>薪酬范围</label>
+      <input type="range" id="rcPay" min="10" max="80" step="5" value="30">
+      <span class="val" id="rcPayV">≤30K</span></div>
+    <div class="field"><label>城市</label>
+      <select id="rcCity">
+        <option value="0.9">北京 / 上海</option>
+        <option value="0.7">深圳 / 杭州</option>
+        <option value="0.5">广州 / 成都 / 武汉</option>
+        <option value="0.3">其他城市</option>
+      </select></div>
+    <div class="h-sec">估算结果</div>
+    <div class="card" style="display:flex;align-items:center;gap:22px;flex-wrap:wrap">
+      <div><div class="big-num" id="rcOut">—</div><div class="mono-tag" style="margin-top:6px">库内预估可触达人数</div></div>
+      <div style="flex:1;min-width:200px">
+        <div style="font-size:12.5px;color:var(--dim);line-height:1.9">
+          其中经前置筛选、可进入「有效面试」环节的约 <b style="color:var(--yellow)" id="rcOut2">—</b> 人。<br>
+          首次查看匹配资料免费——先看到人，再谈合作。
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:18px"><button class="btn-y" data-goto="brief">提交我的岗位条件 →</button></div>
+  `;
+  const calc = ()=>{
+    const t = parseFloat(el.querySelector('#rcType').value);
+    const pay = +el.querySelector('#rcPay').value;
+    const c = parseFloat(el.querySelector('#rcCity').value);
+    el.querySelector('#rcPayV').textContent = '≤'+pay+'K';
+    // 薪酬越高池子越窄：30K 为基准 1，每 10K 乘 0.88
+    const payF = Math.pow(0.88, (pay-30)/10);
+    const base = 10000 * t * c * payF;
+    el.querySelector('#rcOut').textContent = '~' + Math.max(3, Math.round(base/10)*10) + ' 人';
+    el.querySelector('#rcOut2').textContent = '~' + Math.max(1, Math.round(base*0.18)) + ' 人';
+  };
+  el.querySelectorAll('#rcType,#rcPay,#rcCity').forEach(s=>s.addEventListener('input', calc));
+  calc();
+  el.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>openApp(b.dataset.goto)));
+}
+
+/* ---------- 服务方式（弱化报价） ---------- */
+function renderPlans(el){
+  el.innerHTML = `
+    <div class="h-hero">服务方式 <span class="todo-badge">报价弱化 · 占位展示</span></div>
+    <div class="h-sub">两种合作方式，具体规则以正式沟通与合同为准。</div>
+    <div class="grid2" style="margin-top:20px">
+      <div class="card">
+        <div class="mono-tag" style="color:var(--yellow)">MODE A · 推荐</div>
+        <div style="font-weight:800;font-size:18px;margin-top:10px">有效面试付费</div>
+        <div style="font-size:13px;color:var(--dim);margin-top:10px;line-height:1.9">
+          · 首次查看匹配资料：<b style="color:var(--yellow)">免费</b><br>
+          · 有效面试服务：¥2,000 / 次<br>
+          · 按双方约定标准计费，不以最终入职为收费前提
+        </div>
+        <button class="btn-y" style="margin-top:16px" data-goto="contact">先免费看一批 →</button>
+      </div>
+      <div class="card">
+        <div class="mono-tag">MODE B</div>
+        <div style="font-weight:800;font-size:18px;margin-top:10px">标准服务包</div>
+        <div style="font-size:13px;color:var(--dim);margin-top:10px;line-height:1.9">
+          · ¥30,000 / 岗位，服务周期一年<br>
+          · 100 份推荐简历 或 1 名成功招聘（先达到为准）<br>
+          · 需求沟通 → 签订合同 → 启动服务 → 推荐面试 → 完成交付
+        </div>
+        <button class="btn-ghost" style="margin-top:16px" data-goto="contact">了解详情</button>
+      </div>
+    </div>
+    <div class="h-sub" style="margin-top:18px">投入应该与实际交付关联——先看到值得面试的人，再谈钱。</div>
+  `;
+  el.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>openApp(b.dataset.goto)));
+}
+
+/* ---------- FAQ ---------- */
+function renderFaq(el){
+  const faqs = [
+    ['需要先准备什么资料？','岗位 JD、薪酬范围、地点与到岗要求，以及这个岗位要解决的业务问题。需求还没完全明确也没关系，可以先整理核心目标——需求整理器 3 分钟就能帮你理一遍。'],
+    ['AI 分析是否替代人工判断？','不是。AI 用于辅助整理与分析经历；个人贡献、真实能力、职业诉求与适配，仍然依靠人工访谈与企业面试来确认。你付费买的是判断质量，不是自动化。'],
+    ['推荐材料会包含哪些内容？','关键经历、项目成果、匹配依据、能力优势、待核实点与推荐判断。简历自述、访谈核实与分析判断会明确区分标注——哪些是候选人说的，哪些是我们核实的。'],
+    ['是否保证最终入职？','我们提供匹配、前置筛选与有效面试协调；录用由企业与候选人双方决定，按有效面试计费。参见桌面上的「保 offer 承诺 (0)」。'],
+    ['第一次合作怎么开始？','从一个真实需求开始。用需求整理器生成需求单，或直接通过联系方式预约一次 30 分钟沟通。'],
+  ];
+  el.innerHTML = `
+    <div class="h-hero">常见问题</div>
+    <div class="h-sub">先把话说在前面。</div>
+    <div style="margin-top:14px" id="faqList">
+      ${faqs.map(f=>`
+        <div class="faq-item">
+          <button class="faq-q"><span class="mk">+</span>${f[0]}</button>
+          <div class="faq-a">${f[1]}</div>
+        </div>`).join('')}
+    </div>
+  `;
+  el.querySelectorAll('.faq-q').forEach(q=>q.addEventListener('click',()=>q.parentElement.classList.toggle('open')));
+}
+
+/* ---------- 联系方式 ---------- */
+function renderContact(el){
+  el.innerHTML = `
+    <div class="h-hero">开启专属人才匹配体验</div>
+    <div class="h-sub">从一个真实需求开始。也可以直接扫码，我们聊 30 分钟。</div>
+    <div class="h-sec">企业微信</div>
+    <div class="card" style="display:flex;gap:20px;align-items:center;flex-wrap:wrap">
+      <div class="qr-ph">企业微信二维码<br>占位<br><span class="todo-badge" style="margin-top:6px">待替换</span></div>
+      <div style="flex:1;min-width:200px">
+        <div style="font-weight:700;font-size:14px">扫码添加企业微信</div>
+        <div style="font-size:12.5px;color:var(--dim);margin-top:8px;line-height:1.9">
+          备注「岗位 + 公司」，优先安排沟通。<br>
+          也欢迎直接把需求整理器生成的需求单发给我们。
+        </div>
+        <a class="btn-y" style="margin-top:14px;text-decoration:none" href="#" data-feishu>飞书表单提交需求 →</a>
+        <div style="margin-top:8px"><span class="todo-badge">飞书表单链接待配置</span></div>
+      </div>
+    </div>
+    <div class="h-sec">公众号 · 张美吉</div>
+    <div class="card person">
+      <div class="avatar-sm"><img src="assets/meiji.jpeg" alt="张美吉"></div>
+      <div>
+        <div class="nm">公众号「张美吉」</div>
+        <div class="ds">22 年顶级人才交易与创始人服务的持续观察：创始人私董会「九十里」主理人，
+          企业创始人与高潜年轻人之间的「翻译者、判断者与连接者」。微信搜索「张美吉」关注。</div>
+      </div>
+    </div>
+    <div class="h-sec">防套路声明</div>
+    <div class="card" style="font-size:12.5px;color:var(--dim);line-height:1.9">
+      我们不会以任何名义提前收取「报名费」「押金」「保 offer 费」。
+      所有合作以正式合同为准；所有费用触发点见「服务方式」App。
+    </div>
+  `;
+  const fl = el.querySelector('[data-feishu]');
+  fl.addEventListener('click', e=>{e.preventDefault(); alert('TODO：替换为飞书表单链接');});
+}
+
+/* ---------- Trash 信任装置 ---------- */
+function renderTrash(el){
+  el.innerHTML = `
+    <div class="trash-empty">
+      <div class="big">${svgIcon('trash')}</div>
+      <div style="font-weight:700;font-size:15px">保 offer 承诺 (0)</div>
+      <p>这个文件夹永远是空的。<br>
+      你付费买的是<b>真实能力核实</b>与<b>有效面试</b>，<br>从来不是一句承诺。</p>
+      <div class="mono-tag">包装简历 (0) · 简历海投 (0)</div>
+    </div>
+  `;
+}
+
+/* =====================================================================
+   流程控制：开机 → 锁屏 → 来电 → 桌面
+   ===================================================================== */
+
+window.addEventListener('load', ()=>{
+  setTimeout(()=>{
+    $('#boot').classList.add('hide');
+    setTimeout(()=>$('#boot').remove(), 700);
+  }, 1500);
+});
+
+function toCall(){
+  $('#lock').classList.add('up');
+  setTimeout(()=>{
+    $('#lock').classList.add('hidden');
+    $('#call').classList.remove('hidden');
+  }, 500);
+}
+$('#swipeBtn').addEventListener('click', toCall);
+// 触摸上滑
+let touchY = null;
+$('#lock').addEventListener('touchstart', e=>touchY=e.touches[0].clientY, {passive:true});
+$('#lock').addEventListener('touchend', e=>{
+  if(touchY!==null && touchY - e.changedTouches[0].clientY > 60) toCall();
+  touchY = null;
+}, {passive:true});
+
+/* ---------- 来电逻辑 ---------- */
+const CAPS = [
+  '你好，我是张美吉，FoundU.ai 的首席人才官。',
+  '22 年里，我服务过 <b>500 多位创始人</b>，见过太多「简历很漂亮、上桌才发现不对」的面试。',
+  '我们做的事情很简单：用高管猎头的方法，找到真正能进业务现场、<b>解决你问题的</b>高潜年轻人。',
+  '企业需要的不是更多简历，而是<b>真正值得面试</b>的人。',
+  '真正的匹配，从一个真实需求开始。详情在桌面上等你。'
+];
+let callT0 = null, callTimerId = null, capTimers = [];
+let callDur = '00:20';
+
+$('#btnAccept').addEventListener('click', ()=>{
+  $('#call').classList.add('answered');
+  $('#callStatus').textContent = '已接听';
+  callT0 = Date.now();
+  callTimerId = setInterval(()=>{
+    const s = Math.floor((Date.now()-callT0)/1000);
+    $('#callTimer').textContent = String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+  }, 500);
+  const capsEl = $('#caps');
+  CAPS.forEach((c,i)=>{
+    const t = setTimeout(()=>{
+      const d = document.createElement('div');
+      d.className = 'cap'; d.innerHTML = c;
+      capsEl.appendChild(d);
+      requestAnimationFrame(()=>d.classList.add('show'));
+    }, 400 + i*3800);
+    capTimers.push(t);
+  });
+});
+
+function endCall(){
+  capTimers.forEach(clearTimeout);
+  clearInterval(callTimerId);
+  callDur = $('#callTimer').textContent || '00:20';
+  $('#toastDur').textContent = callDur;
+  $('#call').classList.add('up');
+  setTimeout(()=>{
+    $('#call').classList.add('hidden');
+    enterDesktop();
+    $('#callEndedToast').classList.add('show');
+    setTimeout(()=>$('#callEndedToast').classList.remove('show'), 6500);
+  }, 480);
+}
+$('#btnEnd').addEventListener('click', endCall);
+$('#btnDecline').addEventListener('click', ()=>{
+  $('#call').classList.add('up');
+  setTimeout(()=>{ $('#call').classList.add('hidden'); enterDesktop(); }, 480);
+});
+$('#callEndedToast').addEventListener('click', ()=>{
+  $('#callEndedToast').classList.remove('show');
+  enterDesktop(); openApp('contact');
+});
+
+/* ---------- 进桌面 ---------- */
+function enterDesktop(){
+  $('#lock').classList.add('hidden');
+  $('#call').classList.add('hidden');
+  $('#desktop').classList.remove('hidden');
+  if(!window._firstEnter){
+    window._firstEnter = true;
+    setTimeout(()=>openApp('readme'), 350);
+  }
+}
+
+/* ---------- ⌘K ---------- */
+const cmdk = $('#cmdk'), cmdkInput = $('#cmdkInput'), cmdkList = $('#cmdkList');
+function renderCmdk(q=''){
+  const items = DOCK_ORDER.filter(id=>{
+    const a = APPS[id];
+    return !q || a.title.toLowerCase().includes(q.toLowerCase());
+  });
+  cmdkList.innerHTML = items.length
+    ? items.map(id=>`<div class="item" data-id="${id}"><span class="ic ${APPS[id].y?'y':''}">${svgIcon(APPS[id].icon)}</span>${APPS[id].title}</div>`).join('')
+    : `<div class="none">没有找到</div>`;
+  cmdkList.querySelectorAll('.item').forEach(i=>i.addEventListener('click', ()=>{
+    cmdk.classList.remove('show'); openApp(i.dataset.id);
+  }));
+}
+$('#cmdkBtn').addEventListener('click', ()=>{cmdk.classList.add('show'); cmdkInput.value=''; renderCmdk(); cmdkInput.focus();});
+cmdkInput.addEventListener('input', ()=>renderCmdk(cmdkInput.value));
+cmdkInput.addEventListener('keydown', e=>{
+  if(e.key==='Enter'){ const f = cmdkList.querySelector('.item'); if(f){cmdk.classList.remove('show'); openApp(f.dataset.id);} }
+  if(e.key==='Escape') cmdk.classList.remove('show');
+});
+cmdk.addEventListener('click', e=>{ if(e.target===cmdk) cmdk.classList.remove('show'); });
+document.addEventListener('keydown', e=>{
+  if((e.metaKey||e.ctrlKey) && e.key.toLowerCase()==='k'){ e.preventDefault(); $('#cmdkBtn').click(); }
+  if(e.key==='Escape') cmdk.classList.remove('show');
+});
+
+/* ---------- 初始化 ---------- */
+$$('[data-icon]').forEach(el=>{ el.innerHTML = svgIcon(el.dataset.icon); });
+buildLauncher();
+renderCmdk();
+</script>
+</body>
+</html>
